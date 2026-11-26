@@ -42,7 +42,7 @@ public abstract class LevelRendererMixin implements ILevelRenderer {
     @Unique
     private FeatureRenderDispatcher renderDispatcher;
     @Unique
-    private final OutlineRenderCommandQueue outlineRenderCommandQueue = new OutlineRenderCommandQueue();
+    private RenderBuffers outlineRenderBuffers;
 
     @Inject(method = "checkPoseStack", at = @At("HEAD"), cancellable = true)
     private void onCheckPoseStack(PoseStack poseStack, CallbackInfo ci) {
@@ -67,53 +67,14 @@ public abstract class LevelRendererMixin implements ILevelRenderer {
     @Inject(method = "submitEntities", at = @At("TAIL"))
     private void onSubmitEntities(PoseStack poseStack, LevelRenderState levelRenderState, SubmitNodeCollector output, CallbackInfo ci) {
         if (renderDispatcher == null) {
+            outlineRenderBuffers = new RenderBuffers(0);
             renderDispatcher = new FeatureRenderDispatcher(
-                renderBuffers,
+                outlineRenderBuffers,
                 mc.getModelManager(),
                 mc.getAtlasManager(),
                 mc.font,
                 mc.gameRenderer.gameRenderState()
             );
-        }
-    }
-
-    @Unique
-    private void draw(LevelRenderState worldState, PoseStack matrices, EntityShader shader, Function<Entity, Color> colorGetter) {
-        var camera = worldState.cameraRenderState.pos;
-        var empty = true;
-
-        for (var state : worldState.entityRenderStates) {
-            Entity entity = ((IEntityRenderState) state).meteor$getEntity();
-            if (entity == null) continue;
-
-            if (!shader.shouldDraw(entity)) continue;
-
-            var color = colorGetter.apply(entity);
-            if (color == null) continue;
-            outlineRenderCommandQueue.setColor(color);
-
-            var renderer = entityRenderDispatcher.getRenderer(state);
-            var offset = renderer.getRenderOffset(state);
-
-            matrices.pushPose();
-            matrices.translate(state.x - camera.x + offset.x, state.y - camera.y + offset.y, state.z - camera.z + offset.z);
-            renderer.submit(state, matrices, outlineRenderCommandQueue, worldState.cameraRenderState);
-            matrices.popPose();
-
-            empty = false;
-        }
-
-        if (empty)
-            return;
-
-        meteor$pushEntityOutlineFramebuffer(shader.framebuffer);
-        try {
-            try (var frame = renderDispatcher.prepareFrame(outlineRenderCommandQueue)) {
-                executeOutline(frame);
-            }
-        } finally {
-            outlineRenderCommandQueue.submitsPerOrder.clear();
-            meteor$popEntityOutlineFramebuffer();
         }
     }
 
@@ -131,10 +92,6 @@ public abstract class LevelRendererMixin implements ILevelRenderer {
     @Shadow
     @Final
     private EntityRenderDispatcher entityRenderDispatcher;
-    @Shadow
-    @Final
-    private RenderBuffers renderBuffers;
-
     @Shadow
     protected abstract void executeOutline(FeatureRenderDispatcher.PreparedFrame featureFrame);
 
