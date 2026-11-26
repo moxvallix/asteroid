@@ -25,6 +25,7 @@ public class MixinPlugin implements IMixinConfigPlugin {
     public static boolean isIrisPresent;
     private static boolean isBaritonePresent;
     private static boolean isMetallumPresent;
+    private static boolean isUnjankPresent;
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -37,6 +38,7 @@ public class MixinPlugin implements IMixinConfigPlugin {
         isIrisPresent = FabricLoader.getInstance().isModLoaded("iris");
         isBaritonePresent = FabricLoader.getInstance().isModLoaded("baritone") || FabricLoader.getInstance().isModLoaded("baritone-meteor");
         isMetallumPresent = FabricLoader.getInstance().isModLoaded("metallum");
+        isUnjankPresent = FabricLoader.getInstance().isModLoaded("unjank");
 
         loaded = true;
     }
@@ -62,6 +64,11 @@ public class MixinPlugin implements IMixinConfigPlugin {
             return isBaritonePresent;
         } else if (mixinClassName.startsWith(mixinPackage + ".metallum")) {
             return isMetallumPresent;
+        } else if (
+            mixinClassName.endsWith("DialogScreenMixin")
+            || mixinClassName.endsWith("FocusableTextWidgetMixin")
+        ) {
+            return !isUnjankPresent;
         }
 
 
