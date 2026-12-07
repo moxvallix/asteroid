@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Changes to Meteor are not documented here, only Asteroid specific changes.
 
+## [0.4.3] - 2026-12-07
+Rebased to Meteor Client 26.3, Build #46
+
+### Fixed
+- Asteroid no longer crashes when [Unjank](https://github.com/Smithed-MC/unjank) is installed.
+
 ## [0.4.2] - 2026-10-18
 Rebased to Meteor Client 26.3, Build #10
 
